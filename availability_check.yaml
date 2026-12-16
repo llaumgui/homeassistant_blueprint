@@ -34,8 +34,8 @@ blueprint:
         Example notification message:
 
         ```jinja
-        Affected devices: {{ devices | count }}
-        Unavailable entities: {{ entities | count }}
+        📦 Affected device(s): {{ devices | count }}
+        🔹 Unavailable entitie(s): {{ entities | count }}
 
         {% for device in devices %}
         - {{ device.name }}
@@ -46,6 +46,9 @@ blueprint:
         ```
       selector:
         action: {}
+
+mode: single
+icon: mdi:alert-circle-check-outline
 
 triggers:
   - triggers: !input check_triggers
@@ -116,5 +119,3 @@ conditions:
     value_template: "{{ entities | count > 0 }}"
 
 actions: !input actions
-
-mode: single
