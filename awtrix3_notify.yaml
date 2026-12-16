@@ -2,6 +2,9 @@ blueprint:
   name: AWTRIX 3 Notification
   description: Sends an MQTT notification to the selected displays.
   domain: script
+  source_url: https://github.com/llaumgui/homeassistant_blueprint/blob/main/awtrix3_notify.yaml
+  homeassistant:
+    min_version: "2026.12.0"
 
 icon: mdi:message
 mode: single
