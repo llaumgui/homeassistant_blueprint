@@ -1,0 +1,95 @@
+blueprint:
+  name: AWTRIX 3 App Rotation
+  description: Locks the selected displays on an app or resumes automatic app rotation.
+  domain: script
+  source_url: https://github.com/llaumgui/homeassistant_blueprint/blob/main/awtrix_rotation_app.yaml
+  homeassistant:
+    min_version: "2026.12.0"
+
+icon: mdi:swap-horizontal
+mode: single
+
+fields:
+  screen:
+    name: Displays
+    description: Select one or more displays.
+    required: true
+    selector:
+      device:
+        multiple: true
+        filter:
+          - integration: mqtt
+            manufacturer: Blueforcer
+            model: AWTRIX 3
+          - integration: mqtt
+            manufacturer: Blueforcer
+            model: AWTRIX Light
+  lock:
+    name: Lock on an app
+    description: When enabled, shows the selected app and pauses automatic app rotation. When disabled, resumes app rotation.
+    default: true
+    selector:
+      boolean: {}
+  app:
+    name: AWTRIX app
+    description: Select a built-in app or type the name of a custom app. Used when locking the displays.
+    default: Time
+    selector:
+      select:
+        custom_value: true
+        options:
+          - Battery
+          - Humidity
+          - Temperature
+          - Date
+          - Time
+
+sequence:
+  - variables:
+      selected_devices: >-
+        {{ [screen] if screen is defined and screen is string else screen | default([], true) }}
+      lock_enabled: "{{ lock | default(false) == true }}"
+  - if:
+      - condition: template
+        value_template: "{{ selected_devices | length == 0 }}"
+    then:
+      - stop: Select at least one AWTRIX display.
+        error: true
+  - repeat:
+      for_each: "{{ selected_devices | unique | list }}"
+      sequence:
+        - variables:
+            topic_sensors: >-
+              {{ device_entities(repeat.item)
+                 | select('match', '^sensor[.](?:.*_)?device_topic(?:_[0-9]+)?$')
+                 | list }}
+            mqtt_prefix: >-
+              {{ states(topic_sensors[0]) | trim if topic_sensors | count == 1 else '' }}
+        - if:
+            - condition: template
+              value_template: "{{ mqtt_prefix | string not in ['', 'unknown', 'unavailable'] }}"
+          then:
+            - action: mqtt.publish
+              data:
+                topic: "{{ mqtt_prefix }}/settings"
+                payload: '{{ {"ATRANS": not lock_enabled} | to_json }}'
+                qos: 0
+                retain: false
+            - if:
+                - condition: template
+                  value_template: "{{ lock_enabled }}"
+              then:
+                - action: mqtt.publish
+                  data:
+                    topic: "{{ mqtt_prefix }}/switch"
+                    payload: '{{ {"name": (app | default("", true) | trim or "Time")} | to_json }}'
+                    qos: 0
+                    retain: false
+          else:
+            - action: system_log.write
+              data:
+                level: warning
+                logger: awtrix.rotation
+                message: >-
+                  Could not find the MQTT prefix for {{ device_name(repeat.item) or repeat.item }}.
+                  Make sure the display has exactly one Device Topic sensor and that it is available.
