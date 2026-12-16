@@ -1,0 +1,120 @@
+blueprint:
+  name: Availability Check
+  description: >
+    Checks the selected targets for unavailable entities and reports each device once.
+  domain: automation
+  source_url: https://github.com/llaumgui/homeassistant_blueprint/blob/main/availability_check.yaml
+  homeassistant:
+    min_version: "2026.12.0"
+
+  input:
+    check_triggers:
+      name: Check schedule
+      description: Add a Time trigger for each daily check.
+      default:
+        - trigger: time
+          at: "09:00:00"
+      selector:
+        trigger: {}
+    monitoring_target:
+      name: Monitoring targets
+      description: Select labels, areas, floors, devices, or individual entities to monitor.
+      default: {}
+      selector:
+        target: {}
+    actions:
+      name: Actions
+      description: |-
+        Actions to run when monitored entities are unavailable.
+
+        - `entities` is the list of unavailable entity names.
+        - `devices` lists affected devices, each with a `name` and an `entities` list.
+        - Entities without a registered device appear only in `entities`.
+
+        Example notification message:
+
+        ```jinja
+        Affected devices: {{ devices | count }}
+        Unavailable entities: {{ entities | count }}
+
+        {% for device in devices %}
+        - {{ device.name }}
+        {%- for entity_name in device.entities %}
+          - {{ entity_name }}
+        {%- endfor %}
+        {%- endfor %}
+        ```
+      selector:
+        action: {}
+
+triggers:
+  - triggers: !input check_triggers
+
+variables:
+  monitoring_target: !input monitoring_target
+
+  unavailable_entity_ids: >-
+    {%- macro resolve_target(target, returns) -%}
+      {%- set ids = target.get('entity_id', []) -%}
+      {%- set result = namespace(ids=[ids] if ids is string else ids | list) -%}
+      {%- for key, resolve in [
+        ('device_id', device_entities),
+        ('area_id', area_entities),
+        ('floor_id', floor_entities),
+        ('label_id', label_entities)
+      ] -%}
+        {%- set values = target.get(key, []) -%}
+        {%- for value in ([values] if values is string else values) -%}
+          {%- set result.ids = result.ids + resolve(value) -%}
+          {%- if key == 'label_id' -%}
+            {%- for device in label_devices(value) -%}
+              {%- set result.ids = result.ids + device_entities(device) -%}
+            {%- endfor -%}
+            {%- for area in label_areas(value) -%}
+              {%- set result.ids = result.ids + area_entities(area) -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
+      {%- do returns(result.ids | unique | list) -%}
+    {%- endmacro -%}
+
+    {%- set resolve = resolve_target | as_function -%}
+    {%- set included = resolve(monitoring_target) -%}
+    {%- set excluded = resolve(monitoring_target.get('exclude', {})) -%}
+    {{- included | unique | reject('in', excluded)
+        | select('is_state', 'unavailable') | list -}}
+
+  entity_names: >-
+    {%- set result = namespace(names={}) -%}
+    {%- for entity_id in unavailable_entity_ids -%}
+      {%- set name = state_attr(entity_id, 'friendly_name') or entity_id -%}
+      {%- set result.names = dict(result.names, **{entity_id: name}) -%}
+    {%- endfor -%}
+    {{- result.names -}}
+
+  entities: "{{ entity_names.values() | list }}"
+
+  devices: >-
+    {%- set result = namespace(by_id={}) -%}
+    {%- for entity_id, entity_name in entity_names.items() -%}
+      {%- set id = device_id(entity_id) -%}
+      {%- if id -%}
+        {%- set device = result.by_id.get(id) -%}
+        {%- if device is none -%}
+          {%- set name = device_attr(id, 'name_by_user') or device_attr(id, 'name') or entity_name -%}
+          {%- set device = {'id': id, 'name': name, 'entities': []} -%}
+        {%- endif -%}
+        {%- set device = dict(device, entities=device.entities + [entity_name]) -%}
+        {%- set result.by_id = dict(result.by_id, **{id: device}) -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{- result.by_id.values() | sort(attribute='name') -}}
+
+conditions:
+  - condition: template
+    value_template: "{{ entities | count > 0 }}"
+
+actions: !input actions
+
+mode: single
