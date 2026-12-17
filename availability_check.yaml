@@ -48,7 +48,6 @@ blueprint:
         action: {}
 
 mode: single
-icon: mdi:alert-circle-check-outline
 
 triggers:
   - triggers: !input check_triggers
