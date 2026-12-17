@@ -1,0 +1,81 @@
+site_name: Home Assistant Blueprints and Scripts
+site_url: https://llaumgui.github.io/homeassistant_blueprint/
+site_description: Project documentation of Home Assistant Blueprints and Scripts.
+site_author: Guillaume Kulakowski
+
+repo_url: https://github.com/llaumgui/homeassistant_blueprint/
+edit_uri: blob/main/docs/
+
+theme:
+  name: material
+  palette:
+    # Palette toggle for automatic mode
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+
+    # Palette toggle for light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: light blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+
+    # Palette toggle for dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: light blue
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+  language: en
+  favicon: images/favicon.svg
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tabs
+    - navigation.top
+    - navigation.path
+    - search.suggest
+    - search.highlight
+
+extra:
+  analytics:
+    provider: google
+    property: G-9VDE8ECNP1
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/llaumgui
+    - icon: fontawesome/brands/linkedin
+      link: https://www.linkedin.com/in/guillaumekulakowski/
+    - icon: fontawesome/brands/bluesky
+      link: https://bsky.app/profile/llaumgui.kulakowski.fr
+    - icon: fontawesome/solid/globe
+      link: https://blog.kulakowski.fr
+  generator: false
+
+nav:
+  - Home: index.md
+  - Blueprints:
+      - Availability Check: availability-check.md
+      - AWTRIX 3 Notification: awtrix3-notification.md
+      - AWTRIX 3 Custom App: awtrix3-custom-app.md
+      - AWTRIX 3 App Rotation: awtrix3-app-rotation.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+copyright: Copyright &copy; 2026 <a href="https://blog.kulakowski.fr">Guillaume Kulakowski</a> under <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>.
