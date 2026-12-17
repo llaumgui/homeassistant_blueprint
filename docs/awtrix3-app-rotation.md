@@ -23,6 +23,43 @@ Pause automatic app rotation on one or more AWTRIX displays and show a built-in 
 
 If a custom app was published to `awtrix_living_room/custom/weather`, enter `weather` in the app field. Make sure the app exists on each selected display.
 
+## Example
+
+My AWTRIX 3 is placed near my TV, and when I watch TV, I want the rotation to stop on the Time app.
+
+```yaml
+alias: Awtrix VS télé
+description: AWTRIX and TV management
+triggers:
+
+  - trigger: state
+    entity_id:
+      - binary_sensor.ping_tele
+conditions:
+  - condition: template
+    value_template: '{{trigger.to_state.state != ''unavailable''}}'
+actions:
+  - if:
+      - condition: template
+        value_template: '{{ trigger.to_state.state == "on" }}'
+    then:
+      - action: script.defilement_awtrix_3
+        metadata: {}
+        data:
+          lock: true
+          app: Time
+          screen:
+            - fc6384afc32e0ce865921862cc0f497b
+    else:
+      - action: script.defilement_awtrix_3
+        data:
+          lock: false
+          screen:
+            - fc6384afc32e0ce865921862cc0f497b
+mode: queued
+max: 5
+```
+
 [ico-import]: https://my.home-assistant.io/badges/blueprint_import.svg
 [link-import]: https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fllaumgui%2Fhomeassistant_blueprint%2Fblob%2Fmain%2Fawtrix3_rotation.yaml
 [link-import-fr]: https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fllaumgui%2Fhomeassistant_blueprint%2Fblob%2Fmain%2Fawtrix3_rotation_fr.yaml

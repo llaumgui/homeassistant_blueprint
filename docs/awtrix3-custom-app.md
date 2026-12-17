@@ -28,6 +28,67 @@ Create or update a custom app on one or more AWTRIX displays, or delete it by pu
 
 When **Delete** is disabled, running the script creates the app if it does not exist and updates it if it does. Each display is handled independently; if its **Device Topic** sensor is missing, unavailable, or ambiguous, the script logs a warning and continues with the other selected displays.
 
+## Example
+
+### Track my electric vehicle's charging status
+
+This example shows the Dacia's battery level on AWTRIX displays while it is at home and charging. The custom app is removed when the car is not charging.
+
+![Track my electric vehicle's charging status](images/dacia.png)
+
+```yaml
+alias: Awtrix Dacia
+description: Custom app for monitoring the Dacia's charging status.
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.dacia_batterie
+    id: batterie
+  - trigger: state
+    entity_id:
+      - sensor.dacia_etat_de_charge
+    id: charge
+conditions:
+  - condition: template
+    value_template: '{{trigger.to_state.state != ''unavailable''}}'
+  - condition: state
+    entity_id: device_tracker.dacia_emplacement
+    state: home
+actions:
+  - if:
+      - condition: trigger
+        id:
+          - batterie
+      - condition: state
+        entity_id: sensor.dacia_etat_du_branchement
+        state: plugged
+      - condition: state
+        entity_id: sensor.dacia_etat_de_charge
+        state: charge_in_progress
+    then:
+      - action: script.application_personnalisee_awtrix_3
+        metadata: {}
+        data:
+          message: Dacia
+          progress: '{{ trigger.to_state.state }}'
+          application: Dacia
+          icon: '7281'
+          screen:
+            - e0fd63c01d96823e8d2c87e3a0328793
+            - fc6384afc32e0ce865921862cc0f497b
+    else:
+      - action: script.application_personnalisee_awtrix_3
+        metadata: {}
+        data:
+          application: Dacia
+          delete: true
+          screen:
+            - e0fd63c01d96823e8d2c87e3a0328793
+            - fc6384afc32e0ce865921862cc0f497b
+mode: queued
+max: 5
+```
+
 [ico-import]: https://my.home-assistant.io/badges/blueprint_import.svg
 [link-import]: https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fllaumgui%2Fhomeassistant_blueprint%2Fblob%2Fmain%2Fawtrix3_custom_app.yaml
 [link-import-fr]: https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fllaumgui%2Fhomeassistant_blueprint%2Fblob%2Fmain%2Fawtrix3_custom_app_fr.yaml
