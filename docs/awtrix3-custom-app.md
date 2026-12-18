@@ -30,6 +30,8 @@ When **Delete** is disabled, running the script creates the app if it does not e
 
 ## Example
 
+These examples show how to turn Home Assistant state changes into useful AWTRIX custom apps.
+
 ### Track my electric vehicle's charging status
 
 This example shows the Dacia's battery level on AWTRIX displays while it is at home and charging. The custom app is removed when the car is not charging.
@@ -73,18 +75,63 @@ actions:
           progress: '{{ trigger.to_state.state }}'
           application: Dacia
           icon: '7281'
-          screen:
-            - e0fd63c01d96823e8d2c87e3a0328793
-            - fc6384afc32e0ce865921862cc0f497b
+          screen: []
     else:
       - action: script.application_personnalisee_awtrix_3
         metadata: {}
         data:
           application: Dacia
           delete: true
-          screen:
-            - e0fd63c01d96823e8d2c87e3a0328793
-            - fc6384afc32e0ce865921862cc0f497b
+          screen: []
+mode: queued
+max: 5
+```
+
+### Track my 3D printing status
+
+This example shows the 3D printer's progress on AWTRIX displays while a print is running. The custom app is removed when the printer is not printing.
+
+![Track my 3D printing status](images/printing.png)
+
+```yaml
+alias: Awtrix Impression 3D
+description: Custom app for tracking 3D printer progress.
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.sidewinder_x4_pro_progress
+    id: progress
+  - trigger: state
+    entity_id:
+      - sensor.sidewinder_x4_pro_current_print_state
+    id: state
+conditions:
+  - condition: template
+    value_template: '{{trigger.to_state.state != ''unavailable''}}'
+actions:
+  - if:
+      - condition: trigger
+        id:
+          - progress
+      - condition: state
+        entity_id: sensor.sidewinder_x4_pro_current_print_state
+        state: printing
+    then:
+      - action: script.application_personnalisee_awtrix_3
+        metadata: {}
+        data:
+          message: Print
+          progress: '{{ trigger.to_state.state }}'
+          application: Printer3D
+          icon: '51841'
+          screen: []
+    else:
+      - action: script.application_personnalisee_awtrix_3
+        metadata: {}
+        data:
+          delete: true
+          application: Printer3D
+          screen: []
 mode: queued
 max: 5
 ```
